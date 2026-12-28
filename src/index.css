@@ -6,6 +6,24 @@
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
   --font-display: "Playfair Display", Georgia, serif;
 
+  --color-parchment-50: #fdfbf7;
+  --color-parchment-100: #f5f1e8;
+  --color-parchment-200: #ebe4d6;
+  --color-parchment-300: #dfd6c5;
+
+  --color-forest-700: #164033;
+  --color-forest-600: #1b4d3e;
+  --color-forest-500: #23614e;
+
+  --color-walnut-600: #744c1c;
+  --color-walnut-500: #8f5e24;
+  --color-walnut-400: #b37d39;
+
+  --color-ink-900: #1a1e1b;
+  --color-ink-700: #3d403b;
+  --color-ink-500: #636058;
+  --color-ink-400: #847f75;
+
   --color-obsidian-950: #090c0f;
   --color-obsidian-900: #11161c;
   --color-obsidian-800: #182029;
@@ -26,13 +44,13 @@
 }
 
 :root {
-  color-scheme: dark;
-  --sq-light: #efe9da;
-  --sq-dark: #2c5d47;
-  --sq-last-light: #e6cd8d;
-  --sq-last-dark: #9c7a38;
-  --sc-gold: #c9a45c;
-  --sc-emerald: #1c6b4a;
+  color-scheme: light;
+  --sq-light: #efe8d8;
+  --sq-dark: #4f735d;
+  --sq-last-light: #f0df9c;
+  --sq-last-dark: #b69d46;
+  --sc-gold: #8f5e24;
+  --sc-emerald: #1b4d3e;
   --sc-blue: #275782;
 }
 
@@ -40,8 +58,8 @@ html,
 body {
   overflow-x: hidden;
   font-family: "Plus Jakarta Sans", system-ui, sans-serif;
-  background-color: #090c0f;
-  color: #f1f5f9;
+  background-color: #f5f1e8;
+  color: #1a1e1b;
 }
 
 .font-royal {
@@ -61,21 +79,21 @@ body {
   background-color: var(--sq-last-dark);
 }
 .sq-premove {
-  box-shadow: inset 0 0 0 999px rgba(39, 87, 130, 0.42);
+  box-shadow: inset 0 0 0 999px rgba(39, 87, 130, 0.36);
 }
 .sq-premove-target {
-  box-shadow: inset 0 0 0 999px rgba(201, 164, 92, 0.45);
+  box-shadow: inset 0 0 0 999px rgba(179, 125, 57, 0.42);
 }
 
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
 }
 ::-webkit-scrollbar-track {
-  background: #090c0f;
+  background: #ebe4d6;
 }
 ::-webkit-scrollbar-thumb {
-  background: #24303d;
+  background: #c9bfac;
   border-radius: 9999px;
 }
 
@@ -97,14 +115,14 @@ body {
 .legal-dot {
   width: 28%;
   height: 28%;
-  background-color: rgba(9, 12, 15, 0.32);
+  background-color: rgba(26, 30, 27, 0.28);
   border-radius: 50%;
   pointer-events: none;
 }
 .legal-capture {
   width: 84%;
   height: 84%;
-  border: 4px solid rgba(9, 12, 15, 0.38);
+  border: 4px solid rgba(26, 30, 27, 0.34);
   border-radius: 50%;
   pointer-events: none;
 }
@@ -120,11 +138,11 @@ body {
   }
 }
 .animate-panel {
-  animation: fadeSlideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: fadeSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 :focus-visible {
-  outline: 2px solid #c9a45c;
+  outline: 2px solid #1b4d3e;
   outline-offset: 2px;
 }
 
@@ -138,7 +156,164 @@ body {
   }
 }
 
-/* Majestic animated collage intro */
+/* Harmonized warm parchment & tournament forest surfaces for legacy club panels */
+.club-paper .bg-\[\#090c0f\],
+.club-paper .bg-\[\#090c0f\]\/95,
+.club-paper .bg-\[\#090c0f\]\/90,
+.club-paper .bg-\[\#090c0f\]\/80,
+.club-paper .bg-\[\#090c0f\]\/60 {
+  background-color: #f3ede1;
+}
+.club-paper .bg-\[\#11161c\],
+.club-paper .bg-\[\#11161c\]\/95,
+.club-paper .bg-\[\#11161c\]\/90,
+.club-paper .bg-\[\#0d1116\] {
+  background-color: #ffffff;
+}
+.club-paper .bg-\[\#182029\],
+.club-paper .bg-\[\#141b24\] {
+  background-color: #ece5d7;
+}
+.club-paper .hover\:bg-\[\#182029\]:hover,
+.club-paper .hover\:bg-\[\#24303d\]:hover {
+  background-color: #e2d9c8;
+}
+.club-paper .bg-\[\#1c6b4a\]\/30,
+.club-paper .bg-\[\#1c6b4a\]\/25,
+.club-paper .bg-\[\#1c6b4a\]\/20,
+.club-paper .bg-\[\#1c6b4a\]\/15,
+.club-paper .bg-\[\#12261e\],
+.club-paper .bg-\[\#121f1a\] {
+  background-color: #e6f0ec;
+}
+.club-paper .bg-\[\#c9a45c\]\/15,
+.club-paper .bg-\[\#c9a45c\]\/10,
+.club-paper .bg-\[\#c9a45c\]\/20 {
+  background-color: #f4ebdc;
+}
+.club-paper .bg-\[\#275782\]\/25,
+.club-paper .bg-\[\#275782\]\/20 {
+  background-color: #e6eef5;
+}
+.club-paper .bg-rose-950\/60,
+.club-paper .bg-rose-950\/50,
+.club-paper .bg-rose-950\/40 {
+  background-color: #f9eaea;
+}
+
+.club-paper .border-\[\#24303d\],
+.club-paper .border-\[\#1f2935\],
+.club-paper .border-\[\#2e3c4c\],
+.club-paper .divide-\[\#24303d\] > :not(:first-child) {
+  border-color: #dfd6c5;
+}
+.club-paper .border-\[\#c9a45c\]\/40,
+.club-paper .border-\[\#c9a45c\]\/50,
+.club-paper .border-\[\#c9a45c\]\/60 {
+  border-color: #c8ad84;
+}
+.club-paper .border-\[\#34d399\]\/50,
+.club-paper .border-\[\#34d399\]\/40,
+.club-paper .border-\[\#1c6b4a\]\/70,
+.club-paper .border-\[\#1c6b4a\]\/50 {
+  border-color: #79a795;
+}
+
+.club-paper .text-white:not(.bg-\[\#1c6b4a\]):not(.bg-\[\#1b4d3e\]):not(.bg-rose-600):not(.bg-rose-700):not(.bg-\[\#275782\]):not(.bg-emerald-600):not(.bg-emerald-700):not(.bg-amber-600) {
+  color: #1a1e1b;
+}
+.club-paper button.bg-\[\#1c6b4a\],
+.club-paper button.bg-\[\#1b4d3e\],
+.club-paper button.bg-rose-600,
+.club-paper button.bg-rose-700,
+.club-paper button.bg-rose-950,
+.club-paper button.bg-\[\#275782\],
+.club-paper a.bg-\[\#1c6b4a\],
+.club-paper a.bg-\[\#1b4d3e\] {
+  color: #ffffff !important;
+}
+.club-paper button.bg-\[\#1c6b4a\] .text-white,
+.club-paper button.bg-\[\#1b4d3e\] .text-white,
+.club-paper button.bg-\[\#275782\] .text-white,
+.club-paper button.bg-\[\#1c6b4a\] span,
+.club-paper button.bg-\[\#1b4d3e\] span,
+.club-paper button.bg-\[\#275782\] span {
+  color: #ffffff !important;
+}
+.club-paper button.bg-\[\#24303d\] {
+  background-color: #dfd6c5;
+  color: #1a1e1b !important;
+}
+.club-paper button.bg-\[\#24303d\]:hover {
+  background-color: #d2c6b1;
+}
+.club-paper button.bg-\[\#1c6b4a\] .text-\[\#e6cd8d\],
+.club-paper button.bg-\[\#1b4d3e\] .text-\[\#e6cd8d\] {
+  color: #f4dfac !important;
+}
+.club-paper .bg-\[\#1c6b4a\] {
+  background-color: #1b4d3e;
+}
+.club-paper .hover\:bg-\[\#24835b\]:hover {
+  background-color: #23614e;
+}
+
+.club-paper .text-slate-100,
+.club-paper .text-slate-200 {
+  color: #272b27;
+}
+.club-paper .text-slate-300 {
+  color: #42443e;
+}
+.club-paper .text-slate-400 {
+  color: #636058;
+}
+.club-paper .text-slate-500 {
+  color: #7d786d;
+}
+.club-paper .text-\[\#e6cd8d\],
+.club-paper .text-\[\#c9a45c\] {
+  color: #875920;
+}
+.club-paper .text-\[\#6ee7b7\],
+.club-paper .text-emerald-100,
+.club-paper .text-emerald-200,
+.club-paper .text-emerald-300 {
+  color: #1b5e46;
+}
+.club-paper .text-\[\#7cb8eb\],
+.club-paper .text-sky-100,
+.club-paper .text-sky-200,
+.club-paper .text-sky-300 {
+  color: #224f78;
+}
+.club-paper .text-rose-200,
+.club-paper .text-rose-300 {
+  color: #8c2f39;
+}
+.club-paper .text-amber-300 {
+  color: #875920;
+}
+
+.club-paper input:not([type="checkbox"]):not([type="radio"]),
+.club-paper select,
+.club-paper textarea {
+  background-color: #ffffff;
+  border-color: #d6cbb7;
+  color: #1a1e1b;
+}
+.club-paper input::placeholder,
+.club-paper textarea::placeholder {
+  color: #8e887b;
+}
+
+/* Keep chessboard pieces & squares untouched inside club-paper */
+.club-paper [data-board="true"],
+.club-paper [data-board="true"] * {
+  color: revert;
+}
+
+/* Original animated collage intro */
 .gta-bg {
   position: fixed;
   inset: 0;
@@ -209,44 +384,24 @@ body {
   );
 }
 @keyframes gtaWipe0 {
-  from {
-    clip-path: inset(0 0 0 100%);
-  }
-  to {
-    clip-path: inset(0);
-  }
+  from { clip-path: inset(0 0 0 100%); }
+  to { clip-path: inset(0); }
 }
 @keyframes gtaWipe1 {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0);
-  }
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
 }
 @keyframes gtaWipe2 {
-  from {
-    clip-path: inset(100% 0 0 0);
-  }
-  to {
-    clip-path: inset(0);
-  }
+  from { clip-path: inset(100% 0 0 0); }
+  to { clip-path: inset(0); }
 }
 @keyframes gtaWipe3 {
-  from {
-    clip-path: inset(0 0 100% 0);
-  }
-  to {
-    clip-path: inset(0);
-  }
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0); }
 }
 @keyframes gtaPan {
-  from {
-    transform: scale(1.22) translate(3%, 2%);
-  }
-  to {
-    transform: scale(1) translate(0, 0);
-  }
+  from { transform: scale(1.22) translate(3%, 2%); }
+  to { transform: scale(1) translate(0, 0); }
 }
 .gta-glyph {
   position: relative;
@@ -318,26 +473,8 @@ body {
   place-items: center;
   background: #c9a45c;
   clip-path: polygon(
-    50% 0,
-    61% 18%,
-    80% 9%,
-    78% 30%,
-    100% 35%,
-    84% 50%,
-    100% 65%,
-    78% 70%,
-    80% 91%,
-    61% 82%,
-    50% 100%,
-    39% 82%,
-    20% 91%,
-    22% 70%,
-    0 65%,
-    16% 50%,
-    0 35%,
-    22% 30%,
-    20% 9%,
-    39% 18%
+    50% 0, 61% 18%, 80% 9%, 78% 30%, 100% 35%, 84% 50%, 100% 65%, 78% 70%, 80% 91%, 61% 82%,
+    50% 100%, 39% 82%, 20% 91%, 22% 70%, 0 65%, 16% 50%, 0 35%, 22% 30%, 20% 9%, 39% 18%
   );
   transform: rotate(-8deg);
 }
@@ -352,12 +489,7 @@ body {
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    rgba(9, 12, 15, 0.8),
-    rgba(9, 12, 15, 0.48) 45%,
-    rgba(9, 12, 15, 0.88)
-  );
+  background: linear-gradient(180deg, rgba(9, 12, 15, 0.8), rgba(9, 12, 15, 0.48) 45%, rgba(9, 12, 15, 0.88));
   transition: opacity 0.6s;
 }
 .gta-playing .gta-dim {
@@ -432,12 +564,8 @@ body {
   background: #050709;
   animation: gtaBar 0.5s forwards;
 }
-.gta-bar.top {
-  top: 0;
-}
-.gta-bar.bot {
-  bottom: 0;
-}
+.gta-bar.top { top: 0; }
+.gta-bar.bot { bottom: 0; }
 .gta-flash {
   position: fixed;
   inset: 0;
@@ -445,42 +573,16 @@ body {
   opacity: 0;
   animation: gtaFlash 0.65s 14.35s;
 }
-@keyframes gtaBar {
-  to {
-    height: 12vh;
-  }
-}
-@keyframes gtaFlash {
-  0% {
-    opacity: 0.75;
-  }
-  100% {
-    opacity: 0;
-  }
-}
+@keyframes gtaBar { to { height: 12vh; } }
+@keyframes gtaFlash { 0% { opacity: 0.75; } 100% { opacity: 0; } }
 @keyframes gtaSlam {
-  0% {
-    opacity: 0;
-    transform: scale(3.2);
-  }
-  60% {
-    opacity: 1;
-    transform: scale(0.95);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
+  0% { opacity: 0; transform: scale(3.2); }
+  60% { opacity: 1; transform: scale(0.95); }
+  100% { opacity: 1; transform: scale(1); }
 }
 @keyframes gtaFadeUp {
-  0% {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  0% { opacity: 0; transform: translateY(14px); }
+  100% { opacity: 1; transform: translateY(0); }
 }
 
 /* Story Mode cinematic motion (compositor-only, disabled under prefers-reduced-motion) */
@@ -509,4 +611,3 @@ body {
 .story-beat-in {
   animation: storyBeatIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-

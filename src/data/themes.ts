@@ -169,7 +169,7 @@ export const PIECE_GLYPHS: Record<'w' | 'b', Record<string, string>> = {
   b: { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟\uFE0E' },
 };
 
-export const AVATAR_CHOICES = ['♞', '♔', '⚡', '❄️', '🔥', '🦉', '⚔️', '👑', '🛡️', '🎯', '🌟', '♛'];
+export const AVATAR_CHOICES = ['♞', '♔', '♕', '♖', '♗', '♙', '♚', '♛', '♜', '♝', '♟\uFE0E', '◆'];
 
 export const BOT_META: Record<BotLevel, BotMeta> = {
   easy: {

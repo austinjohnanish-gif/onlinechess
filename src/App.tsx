@@ -21,6 +21,7 @@ import {
   Gamepad2,
   GraduationCap,
   LayoutDashboard,
+  PanelLeft,
   Puzzle,
   ScrollText,
   ShieldAlert,
@@ -29,6 +30,7 @@ import {
   Unlock,
 } from 'lucide-react';
 import { ArenaView, MoveHistoryContext } from './components/ArenaView';
+import { ClubSidePanel } from './components/ClubSidePanel';
 import { IntroSplash } from './components/IntroSplash';
 import { LeaderboardView } from './components/LeaderboardView';
 import { LearnView } from './components/LearnView';
@@ -37,14 +39,16 @@ import { OfflineIndicator } from './components/OfflineIndicator';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { PlayView } from './components/PlayView';
 import { ProfileModal } from './components/ProfileModal';
-import { PuzzlesView } from './components/PuzzlesView';
+import { PuzzlesView, type PuzzleMode } from './components/PuzzlesView';
 import { StaffView } from './components/StaffView';
 import { StoryView } from './components/StoryView';
 import { WatchView } from './components/WatchView';
 import {
   DEFAULT_ACHIEVEMENT_META,
+  getDisplayStreak,
   loadAchievementMeta,
   mergeAchievementMeta,
+  recordDailyActivity,
   sanitizeAchievementMeta,
   saveAchievementMeta,
   type AchievementMeta,
@@ -191,6 +195,9 @@ function buildTournamentMatches(
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
   const [activeTab, setActiveTab] = useState<TabId>('lobby');
+  const [sidePanelOpen, setSidePanelOpen] = useState(true);
+  const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
+  const [puzzleMode, setPuzzleMode] = useState<PuzzleMode>('ladder');
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [previewPieceStyle, setPreviewPieceStyle] = useState<string | null>(null);
 
@@ -234,6 +241,12 @@ export default function App() {
   const [roomMembers, setRoomMembers] = useState<Record<string, RoomMember>>({});
   const [roomHostUid, setRoomHostUid] = useState('');
   const [selectedWatchId, setSelectedWatchId] = useState<string | null>(null);
+  const [watchNow, setWatchNow] = useState<number>(() => Date.now());
+
+  useEffect(() => {
+    const id = window.setInterval(() => setWatchNow(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   const searchingRef = useRef(false);
   const outgoingInviteIdRef = useRef<string | null>(null);
@@ -263,7 +276,7 @@ export default function App() {
     timeSec: 300,
     pillText: 'VS CASUAL BOT (MEDIUM)',
     topName: BOT_META.medium.label,
-    topAvatar: '⚔️',
+    topAvatar: '♘',
     topSub: BOT_META.medium.sub,
   });
   const [arenaFen, setArenaFen] = useState(() => new Chess().fen());
@@ -410,6 +423,25 @@ export default function App() {
     writeClubTournaments(next);
   }, []);
 
+  const updateAchievementMeta = useCallback(
+    (updater: (prev: AchievementMeta) => AchievementMeta, solvedOverride?: number[]) => {
+      const prev = achievementMetaRef.current;
+      const next = updater(prev);
+      achievementMetaRef.current = next;
+      setAchievementMeta(next);
+      const p = profileRef.current;
+      saveAchievementMeta(next, getAccountKey(p));
+      pushCloudAccount(
+        p,
+        solvedOverride ?? solvedIdsRef.current,
+        storyCompletedIdsRef.current,
+        realmStateRef.current,
+        next,
+      );
+    },
+    [pushCloudAccount],
+  );
+
   const recordTournamentResult = useCallback(
     (tId: string, matchId: string, result: 'white' | 'black' | 'draw') => {
       setClubTournaments((prev) => {
@@ -445,6 +477,18 @@ export default function App() {
       const meta = BOT_META[level] || BOT_META.medium;
       const delta =
         outcome === 'win' ? meta.winDelta : outcome === 'draw' ? meta.drawDelta : meta.lossDelta;
+      if (outcome === 'win') {
+        updateAchievementMeta((prev) =>
+          recordDailyActivity({
+            ...prev,
+            gamesWon: prev.gamesWon + 1,
+            botWinsHard: prev.botWinsHard + (level === 'hard' ? 1 : 0),
+            botWinsExpert: prev.botWinsExpert + (level === 'expert' ? 1 : 0),
+          }),
+        );
+      } else {
+        updateAchievementMeta((prev) => recordDailyActivity(prev));
+      }
       setProfile((prev) => {
         const nextElo = Math.max(100, prev.elo + delta);
         const nextProfile = { ...prev, elo: nextElo };
@@ -456,7 +500,7 @@ export default function App() {
         return nextProfile;
       });
     },
-    [pushCloudAccount, toast],
+    [pushCloudAccount, toast, updateAchievementMeta],
   );
 
   const detachOnlineListeners = useCallback(() => {
@@ -1147,21 +1191,38 @@ export default function App() {
   };
 
   const watchableGames = useMemo<WatchableGame[]>(() => {
+    const MAX_IDLE_MS = 20 * 60 * 1000;
+    const MAX_DURATION_MS = 45 * 60 * 1000;
     const list: WatchableGame[] = [];
+
     Object.entries(liveMatchesMap).forEach(([id, m]) => {
-      if (m && m.fen) {
-        list.push({
-          id: `fb_${id}`,
-          title: `${m.whiteName || 'White'} vs ${m.blackName || 'Black'}`,
-          whiteName: m.whiteName || 'White',
-          blackName: m.blackName || 'Black',
-          fen: m.fen,
-          status: m.status === 'playing' ? 'LIVE ONLINE' : 'FINISHED',
-          moves: [],
-        });
+      if (!m || !m.fen || m.status !== 'playing') return;
+
+      // Drop games that are already checkmate/stalemate/draw on the board
+      try {
+        if (new Chess(m.fen).isGameOver()) return;
+      } catch {
+        return;
       }
+
+      // Drop games with no recent move activity or running for too long
+      const createdAt = typeof m.createdAt === 'number' ? m.createdAt : 0;
+      const updatedAt = typeof m.updatedAt === 'number' ? m.updatedAt : createdAt;
+      if (!updatedAt || watchNow - updatedAt > MAX_IDLE_MS) return;
+      if (createdAt && watchNow - createdAt > MAX_DURATION_MS) return;
+
+      list.push({
+        id: `fb_${id}`,
+        title: `${m.whiteName || 'White'} vs ${m.blackName || 'Black'}`,
+        whiteName: m.whiteName || 'White',
+        blackName: m.blackName || 'Black',
+        fen: m.fen,
+        status: 'LIVE ONLINE',
+        moves: [],
+      });
     });
-    if (arenaMoves.length > 0) {
+
+    if (arenaMoves.length > 0 && !gameOver) {
       const bottom = profile.username;
       list.push({
         id: 'local_arena',
@@ -1169,12 +1230,12 @@ export default function App() {
         whiteName: arenaConfig.playerSide === 'w' ? bottom : arenaConfig.topName,
         blackName: arenaConfig.playerSide === 'w' ? arenaConfig.topName : bottom,
         fen: arenaFen,
-        status: gameOver ? 'FINISHED' : 'LIVE ARENA',
+        status: 'LIVE ARENA',
         moves: arenaMoves,
       });
     }
     return list;
-  }, [liveMatchesMap, arenaMoves, arenaConfig, arenaFen, gameOver, profile.username]);
+  }, [liveMatchesMap, arenaMoves, arenaConfig, arenaFen, gameOver, profile.username, watchNow]);
 
   // Matchmaking & room handlers
   const handleFindRandom = async () => {
@@ -1403,6 +1464,10 @@ export default function App() {
     const next = [created, ...clubTournaments];
     persistClubTournaments(next);
     syncCloudTournament(created);
+    updateAchievementMeta((prev) => ({
+      ...prev,
+      tournamentsCreated: prev.tournamentsCreated + 1,
+    }));
     toast(`Tournament "${created.name}" created (Code: ${created.code}).`, 'success');
   };
 
@@ -1539,6 +1604,9 @@ export default function App() {
   const handleStartBotMatch = (side: 'w' | 'b' | 'random', timeSec: number) => {
     const resolvedSide: PieceColor = side === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : side;
     const meta = BOT_META[selectedBot];
+    updateAchievementMeta((prev) =>
+      recordDailyActivity({ ...prev, gamesStarted: prev.gamesStarted + 1 }),
+    );
     launchArena({
       mode: 'bot',
       botLevel: selectedBot,
@@ -1548,17 +1616,20 @@ export default function App() {
       topName: meta.label,
       topAvatar:
         selectedBot === 'easy'
-          ? '🤖'
+          ? '♙'
           : selectedBot === 'medium'
-          ? '⚔️'
+          ? '♘'
           : selectedBot === 'hard'
-          ? '🛡️'
-          : '👑',
+          ? '♖'
+          : '♕',
       topSub: meta.sub,
     });
   };
 
   const handleStartLocalMatch = () => {
+    updateAchievementMeta((prev) =>
+      recordDailyActivity({ ...prev, gamesStarted: prev.gamesStarted + 1 }),
+    );
     launchArena({
       mode: 'local',
       botLevel: selectedBot,
@@ -1642,7 +1713,7 @@ export default function App() {
         username: 'Austin Anish',
         email: 'austinanish2013@gmail.com',
         homeroom: 'Admin',
-        avatar: '👑',
+        avatar: '♔',
         isAdmin: true,
         loggedIn: true,
       };
@@ -2009,7 +2080,7 @@ export default function App() {
     { id: 'story', label: 'Story Mode', icon: ScrollText, accent: 'text-[#e6cd8d]' },
     { id: 'play', label: 'Play', icon: Gamepad2 },
     { id: 'learn', label: 'Learn Chess', icon: GraduationCap },
-    { id: 'puzzles', label: '50 Puzzles', icon: Puzzle },
+    { id: 'puzzles', label: 'Puzzles', icon: Puzzle },
     { id: 'leaderboard', label: 'Leaderboard', icon: Trophy },
     { id: 'watch', label: 'Watch Game', icon: Eye },
     {
@@ -2021,7 +2092,7 @@ export default function App() {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#090c0f] text-slate-100">
+    <div className="min-h-screen flex flex-col bg-[#f5f1e8] text-[#1a1e1b]">
       {showSplash && (
         <IntroSplash
           onEnter={() => {
@@ -2036,138 +2107,210 @@ export default function App() {
         />
       )}
 
-      {/* Clean Single-Row Top Bar */}
-      <header className="sticky top-0 z-40 bg-[#090c0f]/95 backdrop-blur-md border-b border-[#24303d]">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
-          <button
-            type="button"
-            onClick={() => setShowSplash(true)}
-            className="font-royal text-xl font-bold tracking-tight text-white whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-2.5"
-          >
-            <img
-              src="/assets/aistudio/Online_Chess_Chrome_Emblem_ec7161d0.png"
-              alt="Online Chess logo"
-              className="w-10 h-10 object-contain mix-blend-screen shrink-0"
-            />
-            <span className="flex items-center gap-1.5">
-              <span>Online</span>
-              <span className="text-[#c9a45c]">Chess</span>
-            </span>
-          </button>
+      {/* Crisp Single-Row Top Bar */}
+      <header className="sticky top-0 z-40 bg-[#fdfbf7]/95 backdrop-blur-md border-b border-[#dfd6c5]">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                if (window.innerWidth < 1024) setMobilePanelOpen((v) => !v);
+                else setSidePanelOpen((v) => !v);
+              }}
+              aria-label="Toggle side panel"
+              title="Toggle side panel"
+              className={`inline-flex items-center justify-center w-9 h-9 rounded-lg border transition cursor-pointer ${
+                sidePanelOpen
+                  ? 'bg-[#e8f2ed] border-[#93bead] text-[#1b4d3e]'
+                  : 'bg-[#f5f1e8] hover:bg-[#ebe4d6] border-[#dfd6c5] text-[#5c5a54]'
+              }`}
+            >
+              <PanelLeft className="w-4 h-4" />
+            </button>
 
-          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-400">
-            {(['lobby', 'story', 'play', 'puzzles', 'learn'] as TabId[]).map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => setActiveTab(tab)}
-                className={`whitespace-nowrap shrink-0 transition-colors cursor-pointer pb-0.5 border-b ${
-                  activeTab === tab
-                    ? 'text-[#e6cd8d] border-[#c9a45c]'
-                    : 'border-transparent hover:text-white'
-                }`}
-              >
-                {tab === 'lobby'
-                  ? 'Lobby'
-                  : tab === 'story'
-                  ? 'Story'
-                  : tab === 'play'
-                  ? 'Play'
-                  : tab === 'puzzles'
-                  ? 'Puzzles'
-                  : 'Learn'}
-              </button>
-            ))}
+            <button
+              type="button"
+              onClick={() => setActiveTab('lobby')}
+              className="font-royal text-xl font-bold tracking-tight text-[#1a1e1b] whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-2.5"
+            >
+              <span className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-[#1b4d3e] shrink-0">
+                <img
+                  src="/assets/aistudio/Online_Chess_Chrome_Emblem_ec7161d0.png"
+                  alt="Online Chess logo"
+                  className="w-6 h-6 object-contain mix-blend-screen"
+                />
+              </span>
+              <span>
+                Online <span className="text-[#1b4d3e]">Chess</span>
+              </span>
+            </button>
+          </div>
+
+          <nav
+            aria-label="Primary navigation"
+            className="hidden lg:flex items-center gap-7 text-sm font-medium text-[#5c5a54]"
+          >
+            {navItems
+              .filter((item) => item.id !== 'staff')
+              .map((item) => {
+                const active = activeTab === item.id;
+                const shortLabel =
+                  item.id === 'story'
+                    ? 'Story'
+                    : item.id === 'learn'
+                    ? 'Learn'
+                    : item.id === 'watch'
+                    ? 'Watch'
+                    : item.label;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setActiveTab(item.id)}
+                    className={`whitespace-nowrap shrink-0 transition-colors cursor-pointer py-5 border-b-2 -mb-[1px] ${
+                      active
+                        ? 'text-[#1b4d3e] border-[#1b4d3e] font-semibold'
+                        : 'border-transparent hover:text-[#1a1e1b]'
+                    }`}
+                  >
+                    {shortLabel}
+                  </button>
+                );
+              })}
           </nav>
 
           <div className="flex items-center gap-2.5 shrink-0">
             <PWAInstallButton />
             <button
               type="button"
-              onClick={() => setProfileModalOpen(true)}
-              className="flex items-center gap-2.5 px-3.5 py-1.5 rounded-xl bg-[#11161c] hover:bg-[#182029] border border-[#24303d] transition whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={() => setActiveTab('staff')}
+              title="Staff Area"
+              aria-label="Staff Area"
+              className={`hidden sm:inline-flex items-center justify-center w-9 h-9 rounded-lg border transition cursor-pointer ${
+                activeTab === 'staff'
+                  ? 'bg-[#1b4d3e] border-[#1b4d3e] text-white'
+                  : 'bg-[#f5f1e8] hover:bg-[#ebe4d6] border-[#dfd6c5] text-[#5c5a54] hover:text-[#1a1e1b]'
+              }`}
             >
-              <span className="text-base leading-none">{profile.avatar}</span>
-              <span className="text-xs font-semibold text-white max-w-[120px] truncate hidden sm:inline">
+              {staffUnlocked ? <Unlock className="w-4 h-4" /> : <ShieldAlert className="w-4 h-4" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => setProfileModalOpen(true)}
+              className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-[#f5f1e8] hover:bg-[#ebe4d6] border border-[#dfd6c5] transition whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <span className="text-base leading-none text-[#1b4d3e]">{profile.avatar}</span>
+              <span className="text-xs font-semibold text-[#1a1e1b] max-w-[116px] truncate hidden sm:inline">
                 {profile.loggedIn ? profile.username : 'Sign In'}
               </span>
               {profile.loggedIn && (
-                <span className="font-mono tabular-nums text-xs text-[#c9a45c] hidden sm:inline">
+                <span className="font-mono tabular-nums text-xs text-[#875920] hidden sm:inline">
                   {profile.isAdmin ? 'Admin' : `${profile.elo}`}
                 </span>
               )}
-              <SlidersHorizontal className="w-3.5 h-3.5 text-slate-400" />
+              <SlidersHorizontal className="w-3.5 h-3.5 text-[#636058]" />
             </button>
           </div>
         </div>
+
+        {/* Clean Mobile / Tablet Nav Strip */}
+        <nav
+          aria-label="Mobile navigation"
+          className="lg:hidden border-t border-[#e8e0d1] bg-[#fdfbf7] overflow-x-auto"
+        >
+          <div className="flex items-center gap-5 px-4 h-11 text-xs font-medium text-[#5c5a54] whitespace-nowrap">
+            {navItems.map((item) => {
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className={`h-full border-b-2 px-1 transition cursor-pointer shrink-0 ${
+                    active
+                      ? 'text-[#1b4d3e] border-[#1b4d3e] font-semibold'
+                      : 'border-transparent hover:text-[#1a1e1b]'
+                  }`}
+                >
+                  {item.id === 'learn'
+                    ? 'Learn'
+                    : item.id === 'watch'
+                    ? 'Watch'
+                    : item.id === 'staff'
+                    ? 'Staff'
+                    : item.id === 'story'
+                    ? 'Story'
+                    : item.label}
+                </button>
+              );
+            })}
+          </div>
+        </nav>
       </header>
 
-      {/* Main Sidebar + Content Layout */}
-      <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-7">
-        <div className="grid grid-cols-1 lg:grid-cols-[236px_minmax(0,1fr)] gap-7 items-start">
-          {/* Sidebar */}
-          <aside className="lg:sticky lg:top-20 rounded-3xl border border-[#24303d] bg-[#11161c] p-4 flex flex-col gap-3">
-            <div className="hidden lg:block pb-3 border-b border-[#24303d]">
-              <div className="font-royal font-bold text-[#e6cd8d] text-sm">Online Chess Club</div>
-              <div className="text-xs text-slate-400 mt-0.5">Classic Chess</div>
-            </div>
+      {/* Mobile Slide-Over Side Panel */}
+      {mobilePanelOpen && (
+        <div
+          className="fixed inset-0 z-50 lg:hidden bg-[#1a1e1b]/50 backdrop-blur-[2px] flex"
+          onClick={() => setMobilePanelOpen(false)}
+        >
+          <div
+            className="w-[272px] max-w-[85vw] h-full bg-[#f5f1e8] p-3 overflow-y-auto shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <ClubSidePanel
+              activeTab={activeTab}
+              profile={profile}
+              solvedCount={solvedIds.length}
+              perfectPuzzles={achievementMeta.perfectPuzzles}
+              dailyStreak={getDisplayStreak(achievementMeta)}
+              realmLevel={realmState.realmLevel}
+              conqueredCount={realmState.conqueredWars.length}
+              onlineCount={onlineCount}
+              staffUnlocked={staffUnlocked}
+              onSelectTab={(tab) => {
+                if (tab === 'puzzles') setPuzzleMode('ladder');
+                setActiveTab(tab);
+              }}
+              onCloseMobile={() => setMobilePanelOpen(false)}
+            />
+          </div>
+        </div>
+      )}
 
-            <nav
-              aria-label="Sidebar navigation"
-              className="grid grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-col gap-1"
-            >
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                const active = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setActiveTab(item.id)}
-                    className={`w-full text-left px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition flex items-center gap-2.5 whitespace-nowrap cursor-pointer ${
-                      active
-                        ? 'bg-[#1c6b4a]/30 text-[#e6cd8d] border border-[#c9a45c]/45'
-                        : 'text-slate-300 border border-transparent hover:bg-[#182029] hover:text-white'
-                    }`}
-                  >
-                    <Icon className={`w-4 h-4 shrink-0 ${item.accent || 'text-[#c9a45c]'}`} />
-                    <span className="truncate">{item.label}</span>
-                  </button>
-                );
-              })}
-            </nav>
-
-            <div className="hidden lg:block mt-3 pt-4 border-t border-[#24303d] space-y-2 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-400">Online</span>
-                <span className="font-mono tabular-nums font-semibold text-[#6ee7b7]">
-                  {onlineCount}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-400">Rating</span>
-                <span className="font-mono tabular-nums font-semibold text-[#e6cd8d]">
-                  {profile.isAdmin ? 'Admin' : `${profile.elo}`}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-400">Kingdom</span>
-                <span className="font-mono tabular-nums font-semibold text-[#e6cd8d]">
-                  {realmState.realmLevel > 1 ? `Lv.${realmState.realmLevel} · ` : ''}
-                  {realmState.conqueredWars.length} / 60
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-400">Puzzles</span>
-                <span className="font-mono tabular-nums font-semibold text-[#7cb8eb]">
-                  {solvedIds.length} / 50
-                </span>
-              </div>
-            </div>
-          </aside>
-
-          {/* Active Section */}
-          <div className="min-w-0">
+      {/* Main Content Canvas with Optional Side Panel */}
+      <main
+        className={`flex-1 w-full max-w-[1360px] mx-auto px-4 sm:px-6 ${
+          activeTab === 'story' ? 'py-4' : 'py-6 sm:py-8'
+        }`}
+      >
+        <div
+          className={
+            sidePanelOpen && activeTab !== 'story'
+              ? 'grid grid-cols-1 lg:grid-cols-[232px_minmax(0,1fr)] gap-7 items-start'
+              : 'min-w-0'
+          }
+        >
+          {sidePanelOpen && activeTab !== 'story' && (
+            <aside className="hidden lg:block sticky top-20">
+              <ClubSidePanel
+                activeTab={activeTab}
+                profile={profile}
+                solvedCount={solvedIds.length}
+                perfectPuzzles={achievementMeta.perfectPuzzles}
+                dailyStreak={getDisplayStreak(achievementMeta)}
+                realmLevel={realmState.realmLevel}
+                conqueredCount={realmState.conqueredWars.length}
+                onlineCount={onlineCount}
+                staffUnlocked={staffUnlocked}
+                onSelectTab={(tab) => {
+                  if (tab === 'puzzles') setPuzzleMode('ladder');
+                  setActiveTab(tab);
+                }}
+              />
+            </aside>
+          )}
+          <div className={activeTab === 'story' ? 'min-w-0' : 'min-w-0 club-paper'}>
             {activeTab === 'lobby' && (
               <LobbyView
                 profile={profile}
@@ -2175,7 +2318,34 @@ export default function App() {
                 realmState={realmState}
                 achievementMeta={achievementMeta}
                 liveGames={watchableGames}
-                onSwitchTab={setActiveTab}
+                onlineCount={onlineCount}
+                onSwitchTab={(tab) => {
+                  if (tab === 'puzzles') setPuzzleMode('ladder');
+                  setActiveTab(tab);
+                }}
+                onOpenDailyPuzzle={() => {
+                  setPuzzleMode('daily');
+                  setActiveTab('puzzles');
+                }}
+                onMarkDailySolved={(dateKey, perfect) => {
+                  updateAchievementMeta((m) => {
+                    const dates = m.dailyPuzzleDates.includes(dateKey)
+                      ? m.dailyPuzzleDates
+                      : [...m.dailyPuzzleDates, dateKey].slice(-120);
+                    const nextRun = perfect ? m.currentPuzzleRun + 1 : m.currentPuzzleRun;
+                    return recordDailyActivity({
+                      ...m,
+                      dailyPuzzleDates: dates,
+                      dailyPuzzlesSolved: Math.max(dates.length, m.dailyPuzzlesSolved + 1),
+                      currentPuzzleRun: nextRun,
+                      bestPuzzleRun: Math.max(m.bestPuzzleRun, nextRun),
+                      perfectPuzzles: m.perfectPuzzles + (perfect ? 1 : 0),
+                    });
+                  });
+                }}
+                onWrongPuzzleMove={() => {
+                  updateAchievementMeta((m) => ({ ...m, currentPuzzleRun: 0 }));
+                }}
                 onOpenProfile={() => setProfileModalOpen(true)}
                 onToast={toast}
               />
@@ -2382,18 +2552,50 @@ export default function App() {
 
             {activeTab === 'puzzles' && (
               <PuzzlesView
+                initialMode={puzzleMode}
                 solvedIds={solvedIds}
+                dailySolvedDates={achievementMeta.dailyPuzzleDates}
+                dailyStreak={getDisplayStreak(achievementMeta)}
+                currentPuzzleRun={achievementMeta.currentPuzzleRun}
+                bestPuzzleRun={achievementMeta.bestPuzzleRun}
                 pieceStyleId={effectivePieceStyle}
                 showLegalDots={profile.legalDots}
                 soundFx={profile.soundFx}
-                onMarkSolved={(id) => {
+                onMarkSolved={(id, perfect) => {
                   setSolvedIds((prev) => {
                     if (prev.includes(id)) return prev;
                     const next = [...prev, id];
                     saveSolvedPuzzles(profile, next);
-                    pushCloudAccount(profile, next);
+                    updateAchievementMeta((m) => {
+                      const nextRun = perfect ? m.currentPuzzleRun + 1 : m.currentPuzzleRun;
+                      return recordDailyActivity({
+                        ...m,
+                        currentPuzzleRun: nextRun,
+                        bestPuzzleRun: Math.max(m.bestPuzzleRun, nextRun),
+                        perfectPuzzles: m.perfectPuzzles + (perfect ? 1 : 0),
+                      });
+                    }, next);
                     return next;
                   });
+                }}
+                onMarkDailySolved={(dateKey, perfect) => {
+                  updateAchievementMeta((m) => {
+                    const dates = m.dailyPuzzleDates.includes(dateKey)
+                      ? m.dailyPuzzleDates
+                      : [...m.dailyPuzzleDates, dateKey].slice(-120);
+                    const nextRun = perfect ? m.currentPuzzleRun + 1 : m.currentPuzzleRun;
+                    return recordDailyActivity({
+                      ...m,
+                      dailyPuzzleDates: dates,
+                      dailyPuzzlesSolved: Math.max(dates.length, m.dailyPuzzlesSolved + 1),
+                      currentPuzzleRun: nextRun,
+                      bestPuzzleRun: Math.max(m.bestPuzzleRun, nextRun),
+                      perfectPuzzles: m.perfectPuzzles + (perfect ? 1 : 0),
+                    });
+                  });
+                }}
+                onWrongMove={() => {
+                  updateAchievementMeta((m) => ({ ...m, currentPuzzleRun: 0 }));
                 }}
                 onToast={toast}
               />
@@ -2514,12 +2716,53 @@ export default function App() {
         </div>
       </main>
 
-      <footer className="bg-[#090c0f] border-t border-[#24303d] py-5 px-4 text-center text-xs text-slate-400">
-        <span className="font-royal font-semibold text-[#e6cd8d] text-sm">Online Chess</span>
-        <span className="mx-2 text-slate-600">·</span>
-        <span>Classic Online Chess Club</span>
+      <footer className="bg-[#fdfbf7] border-t border-[#dfd6c5] py-6 px-4 text-xs text-[#636058]">
+        <div className="max-w-[1280px] mx-auto flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <span className="font-royal font-bold text-[#1a1e1b] text-sm">Online Chess</span>
+            <span className="text-[#c9bfac]">·</span>
+            <span>Made by Austin Anish</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-5">
+            <button
+              type="button"
+              onClick={() => setActiveTab('play')}
+              className="hover:text-[#1b4d3e] transition cursor-pointer"
+            >
+              Play
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('puzzles')}
+              className="hover:text-[#1b4d3e] transition cursor-pointer"
+            >
+              Puzzles
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('story')}
+              className="hover:text-[#1b4d3e] transition cursor-pointer"
+            >
+              Story Mode
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('staff')}
+              className="hover:text-[#1b4d3e] transition cursor-pointer"
+            >
+              Staff
+            </button>
+            <a
+              href="mailto:austinanish2013@gmail.com"
+              className="hover:text-[#1b4d3e] transition"
+            >
+              Contact
+            </a>
+          </div>
+        </div>
       </footer>
 
+      <div className="club-paper">
       <ProfileModal
         open={profileModalOpen}
         profile={profile}
@@ -2554,6 +2797,7 @@ export default function App() {
           toast('Saved local accounts and preferences reset.', 'info');
         }}
       />
+      </div>
 
       <OfflineIndicator />
 
@@ -2562,12 +2806,12 @@ export default function App() {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`pointer-events-auto rounded-xl border px-4 py-3 shadow-xl text-sm font-semibold animate-panel ${
+            className={`pointer-events-auto rounded-lg border px-4 py-3 shadow-lg text-sm font-medium animate-panel ${
               t.type === 'success'
-                ? 'bg-[#13261e] border-[#34d399]/50 text-emerald-100'
+                ? 'bg-[#1b4d3e] border-[#164033] text-white'
                 : t.type === 'error'
-                ? 'bg-rose-950 border-rose-500/50 text-rose-100'
-                : 'bg-[#11161c] border-[#275782] text-slate-100'
+                ? 'bg-[#8c2f39] border-[#71252d] text-white'
+                : 'bg-[#fdfbf7] border-[#dfd6c5] text-[#1a1e1b]'
             }`}
           >
             {t.message}

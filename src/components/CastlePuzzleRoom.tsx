@@ -12,15 +12,15 @@ interface CastlePuzzleRoomProps {
 }
 
 const PUZZLE_META: { id: WallPuzzleId; title: string; kind: 'Non-Chess' | 'Mini Chess'; glyph: string; color: string }[] = [
-  { id: 'dial', title: 'Brass Lock Dial', kind: 'Non-Chess', glyph: '🔐', color: '#c9a45c' },
-  { id: 'lanterns', title: 'Hall Lanterns', kind: 'Non-Chess', glyph: '🕯', color: '#f59e0b' },
-  { id: 'banners', title: 'Banner Echo', kind: 'Non-Chess', glyph: '🚩', color: '#38bdf8' },
-  { id: 'scale', title: 'Royal Balance', kind: 'Non-Chess', glyph: '⚖', color: '#34d399' },
-  { id: 'tapestry', title: 'Hidden Tapestry', kind: 'Non-Chess', glyph: '🖼', color: '#f472b6' },
+  { id: 'dial', title: 'Brass Lock Dial', kind: 'Non-Chess', glyph: 'I', color: '#c9a45c' },
+  { id: 'lanterns', title: 'Hall Lanterns', kind: 'Non-Chess', glyph: 'II', color: '#f59e0b' },
+  { id: 'banners', title: 'Banner Echo', kind: 'Non-Chess', glyph: 'III', color: '#38bdf8' },
+  { id: 'scale', title: 'Royal Balance', kind: 'Non-Chess', glyph: 'IV', color: '#34d399' },
+  { id: 'tapestry', title: 'Hidden Tapestry', kind: 'Non-Chess', glyph: 'V', color: '#f472b6' },
   { id: 'knight_mini', title: 'Knight’s Leap', kind: 'Mini Chess', glyph: '♘', color: '#a78bfa' },
 ];
 
-const DIAL_SYMBOLS = ['👑', '☀', '🗝', '🛡'];
+const DIAL_SYMBOLS = ['Crown', 'Sun', 'Key', 'Shield'];
 const DIAL_TARGET = [0, 1, 2]; // Crown, Sun, Key
 
 const BANNER_COLORS = [
@@ -213,7 +213,7 @@ export function CastlePuzzleRoom({
                     : 'bg-[#141b24] border-[#24303d] text-slate-300 hover:border-[#c9a45c]/60'
                 }`}
               >
-                <div className="text-lg leading-none">{done ? '✓' : p.glyph}</div>
+                <div className="text-sm font-mono font-semibold leading-none">{done ? 'OK' : p.glyph}</div>
                 <div className="text-[10px] font-semibold mt-1 truncate">{p.title.split(' ')[0]}</div>
               </button>
             );
@@ -239,7 +239,7 @@ export function CastlePuzzleRoom({
                     onClick={() => rotateDial(idx)}
                     className="w-20 h-24 rounded-2xl bg-[#1a222d] hover:bg-[#24303f] border-2 border-[#c9a45c] flex flex-col items-center justify-center gap-1 cursor-pointer transition active:scale-95"
                   >
-                    <span className="text-3xl">{DIAL_SYMBOLS[val]}</span>
+                    <span className="text-sm font-royal font-bold text-[#e6cd8d]">{DIAL_SYMBOLS[val]}</span>
                     <span className="text-[10px] font-mono text-slate-400">Tap #{idx + 1}</span>
                   </button>
                 ))}
@@ -379,12 +379,12 @@ export function CastlePuzzleRoom({
                 Tapestry clue: <span className="text-pink-200 font-semibold">“I have teeth, yet I never eat. I guard every locked castle door. Find me!”</span>
               </p>
               <div className="grid grid-cols-4 gap-2 max-w-[360px] mx-auto">
-                {['🍎', '🎩', '🌙', '🔔', '⛵', '🗝', '🎲', '🎺'].map((sym, i) => (
+                {['Apple', 'Hat', 'Moon', 'Bell', 'Ship', 'Key', 'Dice', 'Horn'].map((sym, i) => (
                   <button
                     key={sym}
                     type="button"
                     onClick={() => {
-                      if (sym === '🗝') {
+                      if (sym === 'Key') {
                         setTapWrong(null);
                         awardOnce('tapestry', { gold: 70, stone: 20, food: 25 }, 'You spotted the hidden key! +70 Gold');
                       } else {
@@ -392,10 +392,10 @@ export function CastlePuzzleRoom({
                         setFeedback('Not that painting stitch — read the clue again!');
                       }
                     }}
-                    className={`h-16 rounded-2xl border-2 text-2xl flex items-center justify-center cursor-pointer transition ${
+                    className={`h-14 rounded-lg border text-sm font-medium flex items-center justify-center cursor-pointer transition ${
                       tapWrong === i
-                        ? 'bg-rose-950/60 border-rose-400'
-                        : 'bg-[#182029] border-[#2e3c4c] hover:border-pink-300'
+                        ? 'bg-rose-950/60 border-rose-400 text-rose-200'
+                        : 'bg-[#182029] border-[#2e3c4c] hover:border-[#c9a45c] text-slate-200'
                     }`}
                   >
                     {sym}
@@ -409,7 +409,7 @@ export function CastlePuzzleRoom({
           {activeId === 'knight_mini' && (
             <div className="space-y-3 text-center">
               <p className="text-xs text-slate-300">
-                A tiny dash of chess! Leap <span className="text-purple-200 font-semibold">Gallant (♘)</span> in L-shapes to reach the Crown <span className="text-amber-300">👑</span>.
+                A tiny dash of chess! Leap <span className="text-purple-200 font-semibold">Gallant (♘)</span> in L-shapes to reach the Crown <span className="text-[#e6cd8d]">(♔)</span>.
               </p>
               <div className="grid grid-cols-5 gap-1 max-w-[260px] mx-auto">
                 {Array.from({ length: 25 }, (_, i) => {
@@ -437,7 +437,7 @@ export function CastlePuzzleRoom({
                           : 'bg-[#182029] border-[#24303d]'
                       }`}
                     >
-                      {isHere ? '♘' : isGoal ? '👑' : isBlocked ? '🪨' : ''}
+                      {isHere ? '♘' : isGoal ? '♔' : isBlocked ? '×' : ''}
                     </button>
                   );
                 })}

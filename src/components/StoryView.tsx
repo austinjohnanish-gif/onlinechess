@@ -1786,10 +1786,10 @@ export function StoryView({
                   · {activeTown.name}
                 </span>
               </div>
-              <div className="text-[11px] text-slate-300 leading-tight mt-0.5 flex items-center gap-2.5 font-mono">
-                <span className="text-amber-300">🪙 {realmState.gold}</span>
-                <span>🪨 {realmState.stone}</span>
-                <span className="text-emerald-300">🌾 {realmState.food}</span>
+              <div className="text-[11px] text-slate-300 leading-tight mt-0.5 flex items-center gap-2.5 font-mono tabular-nums">
+                <span className="text-[#e6cd8d]">Gold {realmState.gold}</span>
+                <span>Stone {realmState.stone}</span>
+                <span className="text-[#6ee7b7]">Food {realmState.food}</span>
                 <span className="text-slate-400 font-sans hidden md:inline">
                   Tier {townTier.tier} {townTier.name}
                 </span>
@@ -1971,8 +1971,8 @@ export function StoryView({
                 }}
                 className="w-full px-3 py-2 rounded-xl bg-[#271f3b] hover:bg-[#372c54] border border-purple-400/40 text-purple-100 text-xs font-semibold flex items-center justify-between cursor-pointer"
               >
-                <span>🖼 Wall Puzzle Room (Mixed)</span>
-                <span className="font-mono text-[10px] text-[#fde68a]">
+                <span>Wall Puzzle Room (Mixed)</span>
+                <span className="font-mono text-[10px] text-[#e6cd8d]">
                   {(realmState.nonChessSolved || []).length}/6
                 </span>
               </button>
@@ -2188,23 +2188,23 @@ export function StoryView({
                 onClick={() => setSelectedTownProblemId(null)}
                 className="text-xs text-slate-400 hover:text-white cursor-pointer px-1.5"
               >
-                ✕
+                <X className="w-3.5 h-3.5" />
               </button>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[#24303d] text-[11px] font-mono">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-[#24303d] text-[11px] font-mono tabular-nums">
               <div className="flex items-center gap-2.5 text-slate-300">
                 <span>Cost:</span>
-                {selectedProblem.goldCost > 0 && <span className="text-amber-300">🪙{selectedProblem.goldCost}</span>}
-                {selectedProblem.stoneCost > 0 && <span>🪨{selectedProblem.stoneCost}</span>}
-                {selectedProblem.foodCost > 0 && <span className="text-emerald-300">🌾{selectedProblem.foodCost}</span>}
+                {selectedProblem.goldCost > 0 && <span className="text-[#e6cd8d]">Gold {selectedProblem.goldCost}</span>}
+                {selectedProblem.stoneCost > 0 && <span>Stone {selectedProblem.stoneCost}</span>}
+                {selectedProblem.foodCost > 0 && <span className="text-[#6ee7b7]">Food {selectedProblem.foodCost}</span>}
               </div>
               <button
                 type="button"
                 onClick={() => handleFixTownProblem(selectedProblem.id)}
-                className="px-3.5 py-1.5 rounded-xl bg-[#1c6b4a] hover:bg-[#24835b] text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
+                className="px-3.5 py-1.5 rounded-lg bg-[#1c6b4a] hover:bg-[#24835b] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
               >
                 <Coins className="w-3.5 h-3.5 text-[#e6cd8d]" />
-                <span>Fix (+{selectedProblem.rewardGold}🪙)</span>
+                <span>Fix (+{selectedProblem.rewardGold} Gold)</span>
               </button>
             </div>
           </div>
@@ -2296,7 +2296,7 @@ export function StoryView({
                       : 'bg-[#182029] hover:bg-[#2a1f3d] border-purple-400/60 text-white'
                   }`}
                 >
-                  {done ? `✓ ${obj.label}` : `${HERO_NAMES[obj.requiredHero].glyph} ${obj.label}`}
+                  {done ? `Done · ${obj.label}` : `${HERO_NAMES[obj.requiredHero].glyph} ${obj.label}`}
                 </button>
               );
             })}
@@ -2844,7 +2844,7 @@ export function StoryView({
             />
           </div>
         ) : (
-          <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#0b1016] via-[#0d141c] to-[#101c17] pb-44 pt-20 px-4">
+          <div className="absolute inset-0 flex items-center justify-center bg-[#0b1016] pb-44 pt-20 px-4">
             <div className="w-full max-w-[390px] aspect-square rounded-2xl overflow-hidden border-2 border-[#c9a45c]/60 shadow-2xl">
               <ChessBoardView
                 fen={lessonFen}
@@ -3143,9 +3143,9 @@ export function StoryView({
                 <span>Traveling to War {war.warNumber}: {war.landName}</span>
                 <span className="text-[#6ee7b7] font-bold">{pct}%</span>
               </div>
-              <div className="h-2 w-full rounded-full bg-[#090c0f] overflow-hidden border border-[#24303d]">
+              <div className="h-1.5 w-full rounded-full bg-[#090c0f] overflow-hidden border border-[#24303d]">
                 <div
-                  className="h-full bg-gradient-to-r from-[#1c6b4a] via-[#34d399] to-[#e6cd8d]"
+                  className="h-full bg-[#c9a45c]"
                   style={{ width: `${Math.max(2, pct)}%` }}
                 />
               </div>
@@ -3186,7 +3186,7 @@ export function StoryView({
             />
           </div>
         ) : (
-          <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#0b1016] via-[#0d141c] to-[#101c17] pb-44 pt-20 px-4">
+          <div className="absolute inset-0 flex items-center justify-center bg-[#0b1016] pb-44 pt-20 px-4">
             <div className="w-full max-w-[390px] aspect-square rounded-2xl overflow-hidden border-2 border-[#c9a45c]/60 shadow-2xl">
               <ChessBoardView
                 fen={trainFen || activeTrainPuzzle.fen}
@@ -3630,7 +3630,7 @@ export function StoryView({
                     : 'bg-[#c9a45c]/20 border-[#c9a45c]/60 text-[#e6cd8d]'
                 }`}
               >
-                {bannerLine ? HERO_NAMES[bannerLine.role].glyph : '⚔'}
+                {bannerLine ? HERO_NAMES[bannerLine.role].glyph : <Swords className="w-5 h-5" />}
               </div>
               <div className="min-w-0">
                 <div

@@ -26,7 +26,7 @@ const GTA_SCENES: (() => string)[] = [
   () => '<span class="gta-glyph">♝</span><b class="gta-cap">THE BISHOP</b>',
   () => '<div class="gta-big">05:00</div><b class="gta-cap">BLITZ CLOCK</b>',
   () => '<span class="gta-glyph">♞</span><b class="gta-cap">THE KNIGHT</b>',
-  () => '<div class="gta-big">50</div><b class="gta-cap">CLASSIC MATES</b>',
+  () => '<div class="gta-big">MATE</div><b class="gta-cap">LADDER</b>',
   () => '<span class="gta-glyph">♟\uFE0E</span><b class="gta-cap">THE PAWN</b>',
   () => '<div class="gta-logo"><span>Grand</span><span>Club</span></div>',
   () => '<div class="gta-big" style="font-size:20cqmin">1. e4</div><b class="gta-cap">YOUR MOVE</b>',

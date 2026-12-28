@@ -65,6 +65,7 @@ export function ChessBoardView({
 
   return (
     <div
+      data-board="true"
       style={boardStyle}
       className="w-full h-full grid grid-cols-8 grid-rows-8 rounded-lg overflow-hidden select-none"
       role="grid"

@@ -18,7 +18,9 @@ export function WatchView({
   onSelectGame,
   onGoToPlay,
 }: WatchViewProps) {
-  const current = games.find((g) => g.id === selectedGameId) || games[0] || null;
+  // Defensive filter: only display active, unfinished games
+  const activeGames = games.filter((g) => !g.status.toUpperCase().startsWith('FINISHED'));
+  const current = activeGames.find((g) => g.id === selectedGameId) || activeGames[0] || null;
 
   let turnLabel = 'White to move';
   if (current) {
@@ -30,68 +32,74 @@ export function WatchView({
   }
 
   return (
-    <div className="space-y-6 animate-panel">
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-[#11161c] border border-[#24303d] rounded-2xl px-5 py-3.5">
-        <div className="flex items-center gap-2.5 text-sm">
-          <Eye className="w-4 h-4 text-[#c9a45c]" />
-          <span className="font-bold text-white">Watch Live Games</span>
-          <span aria-hidden="true" className="text-slate-600">
+    <div className="space-y-4 animate-panel">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-[#fdfbf7] border border-[#dfd6c5] rounded-xl px-5 py-3.5">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <Eye className="w-4 h-4 text-[#1b4d3e]" />
+          <h1 className="font-royal text-lg font-bold text-[#1a1e1b]">Watch Live</h1>
+          <span aria-hidden="true" className="text-[#b8ae9c]">
             ·
           </span>
-          <span className="text-xs text-slate-400">
-            {games.length} active {games.length === 1 ? 'broadcast' : 'broadcasts'}
+          <span className="text-xs text-[#636058] tabular-nums">
+            {activeGames.length} active {activeGames.length === 1 ? 'game' : 'games'}
+          </span>
+          <span aria-hidden="true" className="hidden sm:inline text-[#b8ae9c]">
+            ·
+          </span>
+          <span className="hidden sm:inline text-xs text-[#636058]">
+            Finished &amp; idle games are removed automatically
           </span>
         </div>
         <button
           type="button"
           onClick={onGoToPlay}
-          className="px-3.5 py-2 rounded-xl bg-[#1c6b4a] hover:bg-[#24835b] text-white text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer"
+          className="px-4 py-2 rounded-lg bg-[#1b4d3e] hover:bg-[#23614e] text-white text-xs font-semibold transition inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
         >
-          <Gamepad2 className="w-3.5 h-3.5" />
+          <Gamepad2 className="w-3.5 h-3.5 text-[#f0dfac]" />
           <span>Start a Game</span>
         </button>
       </div>
 
       {!current ? (
-        <div className="bg-[#11161c] border border-[#24303d] rounded-3xl p-10 text-center space-y-3">
-          <Tv className="w-10 h-10 text-slate-500 mx-auto" />
-          <h3 className="font-royal text-xl font-bold text-white">No live games</h3>
-          <p className="text-sm text-slate-400">
-            Active matches appear here automatically.
+        <div className="bg-[#fdfbf7] border border-[#dfd6c5] rounded-xl p-10 text-center space-y-2.5">
+          <Tv className="w-9 h-9 text-[#847f75] mx-auto" />
+          <h2 className="font-royal text-xl font-bold text-[#1a1e1b]">No active games right now</h2>
+          <p className="text-sm text-[#636058] max-w-md mx-auto">
+            Only live, recently played matches appear here. Start a game to play or share with friends.
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-4 bg-[#11161c] border border-[#24303d] rounded-3xl p-4 space-y-3">
-            <h3 className="text-xs font-semibold text-slate-400 px-1">Games Happening Now</h3>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <div className="lg:col-span-4 bg-[#fdfbf7] border border-[#dfd6c5] rounded-xl p-4 space-y-3">
+            <h2 className="text-xs font-semibold text-[#5b5850] px-1">Live Now</h2>
             <div className="space-y-2 max-h-[500px] overflow-y-auto pr-1">
-              {games.map((g) => (
+              {activeGames.map((g) => (
                 <button
                   key={g.id}
                   type="button"
                   onClick={() => onSelectGame(g.id)}
-                  className={`w-full p-3 rounded-2xl border text-left transition cursor-pointer ${
+                  className={`w-full p-3 rounded-lg border text-left transition cursor-pointer ${
                     g.id === current.id
-                      ? 'bg-[#1c6b4a]/20 border-[#c9a45c]'
-                      : 'bg-[#090c0f] border-[#24303d] hover:border-[#3c4d60]'
+                      ? 'bg-[#e8f2ed] border-[#1b4d3e]'
+                      : 'bg-white border-[#dfd6c5] hover:border-[#b5791e]'
                   }`}
                 >
-                  <div className="text-xs font-bold text-white truncate">{g.title}</div>
-                  <div className="text-[11px] font-mono text-[#6ee7b7] mt-0.5">{g.status}</div>
+                  <div className="text-xs font-bold text-[#1a1e1b] truncate">{g.title}</div>
+                  <div className="text-[11px] font-mono text-[#1b4d3e] mt-0.5">{g.status}</div>
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="lg:col-span-8 grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+          <div className="lg:col-span-8 grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
             <div className="md:col-span-7 flex flex-col items-center">
-              <div className="w-full max-w-[460px] bg-[#11161c] border border-[#24303d] rounded-t-2xl px-4 py-2.5 flex items-center justify-between gap-2">
-                <span className="text-sm font-bold text-white truncate">♚ {current.blackName}</span>
-                <span className="font-mono text-[11px] font-bold text-[#6ee7b7] shrink-0">
+              <div className="w-full max-w-[440px] bg-white border border-[#dfd6c5] rounded-t-xl px-4 py-2.5 flex items-center justify-between gap-2">
+                <span className="text-sm font-bold text-[#1a1e1b] truncate">Black · {current.blackName}</span>
+                <span className="font-mono text-[11px] font-semibold text-[#1b4d3e] shrink-0">
                   {current.status}
                 </span>
               </div>
-              <div className="w-full max-w-[460px] aspect-square bg-[#182029] p-1.5 border-x border-[#24303d]">
+              <div className="w-full max-w-[440px] aspect-square bg-[#4c3724] p-1.5 border-x border-[#4c3724]">
                 <ChessBoardView
                   fen={current.fen}
                   pieceStyleId={pieceStyleId}
@@ -100,25 +108,25 @@ export function WatchView({
                   ariaLabel={`Watching ${current.title}`}
                 />
               </div>
-              <div className="w-full max-w-[460px] bg-[#11161c] border border-[#24303d] rounded-b-2xl px-4 py-2.5 flex items-center justify-between gap-2">
-                <span className="text-sm font-bold text-white truncate">♔ {current.whiteName}</span>
-                <span className="text-xs font-semibold text-[#e6cd8d] shrink-0">{turnLabel}</span>
+              <div className="w-full max-w-[440px] bg-white border border-[#dfd6c5] rounded-b-xl px-4 py-2.5 flex items-center justify-between gap-2">
+                <span className="text-sm font-bold text-[#1a1e1b] truncate">White · {current.whiteName}</span>
+                <span className="text-xs font-semibold text-[#8a5b14] shrink-0">{turnLabel}</span>
               </div>
             </div>
 
-            <div className="md:col-span-5 bg-[#11161c] border border-[#24303d] rounded-2xl p-4 space-y-3">
-              <h3 className="text-sm font-bold text-white">Live Broadcast Feed</h3>
-              <p className="text-xs text-slate-400">Watching {current.title}.</p>
-              <div className="bg-[#090c0f] border border-[#24303d] rounded-xl p-2.5 h-64 overflow-y-auto font-mono tabular-nums text-xs space-y-1">
+            <div className="md:col-span-5 bg-[#fdfbf7] border border-[#dfd6c5] rounded-xl p-4 space-y-3">
+              <h2 className="text-sm font-bold text-[#1a1e1b]">Moves</h2>
+              <p className="text-xs text-[#636058] truncate">{current.title}</p>
+              <div className="bg-white border border-[#e5ddcf] rounded-lg p-2.5 h-64 overflow-y-auto font-mono tabular-nums text-xs space-y-1">
                 {current.moves.length > 0 ? (
                   current.moves.map((m, idx) => (
-                    <div key={`${m}-${idx}`} className="px-2 py-1 rounded bg-[#11161c] text-slate-200">
-                      <span className="text-slate-500 mr-2">{idx + 1}.</span>
-                      <span className="font-bold text-[#e6cd8d]">{m}</span>
+                    <div key={`${m}-${idx}`} className="px-2 py-1 rounded bg-[#f5f1e8] text-[#1a1e1b]">
+                      <span className="text-[#7c776b] mr-2">{idx + 1}.</span>
+                      <span className="font-bold text-[#1b4d3e]">{m}</span>
                     </div>
                   ))
                 ) : (
-                  <div className="text-slate-500 text-center py-8">Board position synced live.</div>
+                  <div className="text-[#7c776b] text-center py-8">Board updates live as moves are played.</div>
                 )}
               </div>
             </div>
